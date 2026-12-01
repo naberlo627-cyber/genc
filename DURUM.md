@@ -3,7 +3,7 @@
 Bu dosya projenin **nerede bırakıldığını** kaydeder. Yeni bir oturumda önce
 burayı oku, sonra `AGENTS.md` (teknik kurallar) ve `git log` ile devam et.
 
-Son güncelleme: 2026-11-19 · Sürüm **1.56** · Commit **e529530** · Etiket **v1.56**
+Son güncelleme: 2026-11-14 · Sürüm **1.61** · Etiket **v1.56** (bu tur henüz etiketlenmedi)
 
 ---
 
@@ -16,8 +16,8 @@ Son oturumda kullanıcının iki şikayeti kapatıldı ve kısayollar yenilendi.
 |---|---|
 | Depo | `github.com/naberlo627-cyber/genc` (public) |
 | Dal | `master` |
-| Sürüm | 1.56 · versionCode 15600 |
-| Servis çalışanı önbelleği | `genc-v69` |
+| Sürüm | 1.61 · versionCode 16100 |
+| Servis çalışanı önbelleği | `genc-v74` |
 | Veri | 73 il · 6.097 etkinlik · 4 bilet sitesi |
 | Veri üretim zamanı | 2026-11-19 11:18 UTC |
 

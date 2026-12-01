@@ -1,5 +1,5 @@
 /* Genç - çevrimdışı desteği ve hızlı açılış için servis çalışanı. */
-var CACHE = "genc-v69";
+var CACHE = "genc-v74";
 var ASSETS = [
   "./",
   "./Genc.html",
@@ -100,7 +100,8 @@ self.addEventListener("fetch", function (e) {
   // Güncelleme denetimi, uygulama verisi ve APK her zaman ağdan gelir;
   // önbellek sürümü gizlemesin.
   // İl verisi (data/cities/*.json) önbelleklenir: seçilen il çevrimdışı da açılır.
-  if (/(^|\/)data\/cities\/[^/]+\.json$/.test(path)) {
+  // Salon dizini (data/salonlar.json) de önbelleklenir: "Tüm Türkiye" çevrimdışı açılır.
+  if (/(^|\/)data\/(cities\/[^/]+|salonlar)\.json$/.test(path)) {
     e.respondWith(staleWhileRevalidate(req));
     return;
   }

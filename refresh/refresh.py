@@ -182,6 +182,9 @@ def main() -> int:
         # başka ilin ilçesini yazabiliyor ve kayıt yanlış süzgece düşüyordu.
         ("ilçe düzeltme", [sys.executable, "tools/fix_districts.py"]),
         ("yayın yükü", [sys.executable, "tools/build_payload.py"]),
+        # Salon dizini: 73 ilin 1306 salonu tek dosyada (~92 KB). "Tüm Türkiye"
+        # görünümü bu dizinden beslenir; il dosyalarını tek tek indirmek gerekmez.
+        ("salon dizini", [sys.executable, "tools/salon_dizini.py"]),
         # Yayına giden kopya denetlenir: sayılar, tekrarlar ve en ucuz seçim
         # uygulamanın okuyacağı dosyalarda doğru mu? Burada durmak, bozuk
         # verinin yayına çıkmasını engeller.

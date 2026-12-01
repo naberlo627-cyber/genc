@@ -469,6 +469,11 @@ svg.ic.f{fill:currentColor}
 .wdone .ok svg{width:36px;height:36px;stroke-width:2.6}
 .wdone h2{font-size:30px;margin-bottom:6px}
 .wdone .wdsub{color:var(--mute);margin-bottom:20px}
+/* Bilet alındıktan sonraki hatırlatıcı teklifi: kupon görünümü, dikkat çeker
+   ama "Biletlerime git" düğmesini gölgelemez. */
+.wdone .remindoff{margin:18px 0 4px;padding:16px;border-radius:16px;background:rgba(229,64,42,.06);border:1px solid rgba(229,64,42,.18);text-align:left}
+.wdone .remindoff .gsay{margin:0 0 12px;color:var(--ink)}
+.wdone .remindoff .btn{width:100%;margin:0}
 .wdone .bigqr{max-width:230px;margin:0 auto}
 /* bilet koçanı (ödeme sonrası) */
 .wstub{text-align:left;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line);margin:0 0 20px}
@@ -1828,7 +1833,13 @@ function foldEvents(evts){
     rep.range=rangeLabel(list);
     rep.short=(list.length>1?(list.length+' seans · '+rep.range):(rep.wd+' '+rep.day+' '+rep.mon+', '+rep.venue));
     /* Grup üyeleri "tükendi" damgasıyla listelenir; ızgarada yalnızca temsilci kart görünür. */
-    list.forEach(function(e,i){e.group=rep;e.groupN=list.length;e.groupI=i;e.soldout=list[i].soldout});
+    /* group yalnızca bellekte seans gezintisi için tutulur; numaralandırılmaz.
+       Numaralandırılınca bilet kaydı JSON'a çevrilirken döngüsel referans
+       oluşuyor, persist() sessizce hata veriyor ve bilet yenilemede kayboluyordu. */
+    list.forEach(function(e,i){
+      Object.defineProperty(e,'group',{value:rep,enumerable:false,writable:true,configurable:true});
+      e.groupN=list.length;e.groupI=i;e.soldout=list[i].soldout;
+    });
     g.rep.soldout=list.every(function(e){return e.soldout});
   });
   return groups.map(function(g){return g.rep});
@@ -2017,6 +2028,9 @@ function setCity(city,keepSheet){
   if(!city)return;
   /* İl değişince eski ilin ilçe süzgeci anlamsız kalır. */
   if(S.city&&S.city!==city)S.district='';
+  /* Salonlar sekmesi kendi il seçimini tutar (VPICK); il değişince sıfırla,
+     yoksa yeni ilde eski ilin ilçeleri listelenir. */
+  if(S.city!==city){VPICK={step:'city',city:'',district:'',loading:false}}
   S.city=city;
   /* Şehir değişince varsayılan konum o şehrin merkezine taşınır (konum açık değilse). */
   if(!S.loc.geo){
@@ -2146,6 +2160,40 @@ function nearbyVenuesHTML(){
    salonları gelir. Her adımda tek liste: karışık ızgara yok. */
 var VPICK={step:'city',city:'',district:'',loading:false};
 var VSTEP_TITLE={'city':'İl seç','district':'İlçe seç','venue':'Salonlar'};
+/* Tüm illerin salon dizini (data/salonlar.json, ~92 KB). İl il tam veri
+   indirmek yerine bu dizin kullanılır; böylece "Tüm Türkiye" anında açılır
+   ve ilçe listesi ağ beklemeden çizilir. */
+var SALON_DIZINI=null;
+var SALON_SOZ=null;
+function salonDiziniYukle(){
+  if(SALON_SOZ)return SALON_SOZ;
+  SALON_SOZ=fetch(absUrl('data/salonlar.json'),{cache:'force-cache'})
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(d){
+      if(d&&d.venues&&d.venues.length)SALON_DIZINI=d.venues;
+      return SALON_DIZINI;
+    })
+    .catch(function(){return null});
+  return SALON_SOZ;
+}
+function dizindeSalonlar(city,district){
+  if(!SALON_DIZINI)return null;
+  return SALON_DIZINI.filter(function(v){
+    if(city&&v.c!==city)return false;
+    if(district&&district!==TUM_ILCELER){
+      var d=v.d&&v.d!==v.c?v.d:NO_DISTRICT;
+      /* "Tüm Türkiye" adımında ilçe anahtarı "İl · İlçe" biçimindedir. */
+      if(district.indexOf(' · ')>-1){
+        if(v.c+' · '+d!==district)return false;
+      }else if(d!==district)return false;
+    }
+    return true;
+  }).map(function(v){
+    return {name:v.v,city:v.c,district:v.d||'',count:v.n};
+  });
+}
+var TUM_ILCELER='__tum__';
+var TUM_TURKIYE='__tr__';
 
 /* Bir ilin tüm salonları (ilçe bilgisiyle birlikte). */
 function venuesInCity(city){
@@ -2186,13 +2234,63 @@ function vpickRows(){
     /* Salonlar sekmesi 81 ili gezer: ALL_EVENTS yalnızca seçili ili taşıdığı
        için salon sayısı burada bilinemez. Hiçbir il kapatılmaz; seçilince o
        ilin verisi indirilip ilçeleri listelenir. */
-    return cityList().map(function(c){
+    var rows=[{key:TUM_TURKIYE,name:'Tüm Türkiye',count:0,
+      sub:SALON_DIZINI?(SALON_DIZINI.length+' salon · '+new Set(SALON_DIZINI.map(function(v){return v.c})).size+' il'):'Bütün illerdeki salonlar',
+      off:false}];
+    return rows.concat(cityList().map(function(c){
       return {key:c,name:c,count:0,sub:'',off:false};
-    });
+    }));
   }
   if(VPICK.step==='district'){
-    return districtsWithVenues(VPICK.city).map(function(d){
-      return {key:d.name,name:d.name,count:0,sub:'',off:false};
+    /* Tüm Türkiye: her ilin ilçeleri tek listede, salon sayısıyla. */
+    if(!VPICK.city&&SALON_DIZINI){
+      var say={};
+      SALON_DIZINI.forEach(function(v){
+        var d=v.d&&v.d!==v.c?v.d:NO_DISTRICT;
+        var k=v.c+' · '+d;
+        say[k]=(say[k]||0)+1;
+      });
+      var trRows=[{key:TUM_ILCELER,name:'Tüm ilçeler',count:0,
+        sub:SALON_DIZINI.length+' salon · 73 il geneli',off:false}];
+      return trRows.concat(Object.keys(say).sort(function(a,b){return say[b]-say[a]})
+        .map(function(k){return {key:k,name:k,count:say[k],sub:say[k]+' salon',off:false}}));
+    }
+    /* Dizin yüklüyse ilçe sayıları oradan gelir: seçili olmayan illerde de
+       salon sayısı görünür (tam il verisi indirmeye gerek kalmaz). */
+    if(SALON_DIZINI){
+      var ilSay={};
+      SALON_DIZINI.forEach(function(v){
+        if(v.c!==VPICK.city)return;
+        var d=v.d&&v.d!==v.c?v.d:NO_DISTRICT;
+        ilSay[d]=(ilSay[d]||0)+1;
+      });
+      var ilToplam=0;
+      Object.keys(ilSay).forEach(function(k){ilToplam+=ilSay[k]});
+      var dizinRows=[{key:TUM_ILCELER,name:'Tüm ilçeler',count:0,
+        sub:ilToplam+' salon · '+VPICK.city+' geneli',off:false}];
+      var sirali=districtsWithVenues(VPICK.city).map(function(d){return d.name});
+      Object.keys(ilSay).forEach(function(d){if(sirali.indexOf(d)<0)sirali.push(d)});
+      return dizinRows.concat(sirali.map(function(d){
+        var n=ilSay[d]||0;
+        return {key:d,name:d,count:n,sub:n?n+' salon':'',off:false};
+      }));
+    }
+    var toplam=districtsWithVenues(VPICK.city).reduce(function(a,d){return a+d.count},0);
+    var distRows=[{key:TUM_ILCELER,name:'Tüm ilçeler',count:0,
+      sub:toplam?toplam+' salon · '+VPICK.city+' geneli':'Bütün ilçelerdeki salonlar',
+      off:false}];
+    return distRows.concat(districtsWithVenues(VPICK.city).map(function(d){
+      return {key:d.name,name:d.name,count:d.count,
+        sub:d.count?d.count+' salon':'',off:false};
+    }));
+  }
+  /* Salon adımı: dizin varsa oradan (Tüm Türkiye/ilçe farkı gözetmeden),
+     yoksa o ilin yüklü verisinden. */
+  var fromDizin=dizindeSalonlar(VPICK.city,VPICK.district);
+  if(fromDizin){
+    return fromDizin.map(function(g){
+      return {key:g.name,name:g.name,count:0,
+        sub:g.city+(g.district&&g.district!==g.city?' · '+g.district:''),off:false};
     });
   }
   return venuesInDistrict(VPICK.city,VPICK.district).map(function(g){
@@ -2212,8 +2310,10 @@ function vpickHTML(){
   if(q)rows=rows.filter(function(r){return norm(r.name).indexOf(q)>-1});
   var h='<div class="lstep">';
   if(VPICK.step==='district'||VPICK.step==='venue'){
-    h+='<div class="lsum">'+ic('pin')+'<span>'+esc(VPICK.city)+
-      (VPICK.step==='venue'?' · '+esc(VPICK.district):'')+
+    var ozet=VPICK.city||'Tüm Türkiye';
+    if(VPICK.step==='venue'&&VPICK.district&&VPICK.district!==TUM_ILCELER)ozet+=' · '+VPICK.district;
+    else if(VPICK.step==='venue')ozet+=' · tüm salonlar';
+    h+='<div class="lsum">'+ic('pin')+'<span>'+esc(ozet)+
       '<small>'+(VPICK.step==='venue'?'Salon seç':'İlçe seç')+'</small></span>'+
       '<button type="button" data-act="vpick-back">Geri</button></div>';
   }
@@ -2226,7 +2326,13 @@ function vpickHTML(){
       (VPICK.step==='city'?'İl ara':'Ara')+'" value="'+esc(VPICK.q||'')+'" autocomplete="off"></div>';
   }
   if(!rows.length){
-    h+='<p class="lhint">'+(q?'Eşleşen '+((VPICK.step==='city')?'il':'sonuç')+' yok.':'Henüz salon yok.')+'</p>';
+    var bosMsg=q?'Eşleşen '+((VPICK.step==='city')?'il':'sonuç')+' yok.':'Henüz salon yok.';
+    /* Kaynaklarda etkinliği olmayan iller var (Ardahan, Bayburt…): boş liste
+       hataymış gibi görünmesin, ne olduğu yazılsın. */
+    if(!q&&(VPICK.step==='venue'||VPICK.step==='district')&&VPICK.city){
+      bosMsg=(VPICK.city+(VPICK.district&&VPICK.district!==TUM_ILCELER?' · '+VPICK.district:''))+' için henüz salon bilgisi yok. Kaynak sitelerde bu ilde etkinlik yayınlanmıyor.';
+    }
+    h+='<p class="lhint">'+esc(bosMsg)+'</p>';
   }else{
     h+='<div class="llist" id="vp-rows">'+vpickRowsHTML(rows)+'</div>';
   }
@@ -2235,10 +2341,48 @@ function vpickHTML(){
 }
 function renderVenues(){
   VPICK.q='';
+  /* Tüm illerin salon dizini bir kez indirilir (~92 KB); gelince liste
+     salon sayılarıyla birlikte yeniden çizilir. */
+  if(!SALON_DIZINI){
+    salonDiziniYukle().then(function(d){
+      if(d&&S.tab==='salonlar')renderVenues();
+    });
+  }
+  /* Seçili il varsa il adımını atla: kullanıcı Adana'yı seçtiğinde Salonlar
+     sekmesi Adana'nın ilçelerini açmalı, 81 ili yeniden sormamalı. İlçe de
+     seçiliyse doğrudan o ilçenin salonları açılır; seçilmiş bir kararı
+     yeniden sormak anlamsız. */
+  if(VPICK.step==='city'&&S.city&&!VPICK.city&&!VPICK.autoOff){
+    VPICK.city=S.city;
+    VPICK.step='district';
+  }
+  /* İlçe seçiliyse ilçe adımı atlanır. Karar her çizimde yeniden verilir:
+     salon dizini ve il verisi ağdan sonradan geldiği için ilk çizimde
+     "ilçe boş" sanılıp kullanıcıya gereksiz yere ilçe soruluyordu. */
+  if((VPICK.step==='city'||VPICK.step==='district')&&!VPICK.autoOff&&S.district){
+    var ilceListe=dizindeSalonlar(S.city,S.district);
+    if(!ilceListe){
+      /* Dizin henüz inmedi: karar verme, yükleniyor göster ve gelince yeniden çiz. */
+      if(!VPICK.ilceBekliyor){
+        VPICK.ilceBekliyor=1;
+        salonDiziniYukle().then(function(){VPICK.ilceBekliyor=0;if(S.tab==='salonlar')renderVenues()});
+      }
+      $('#vlists').innerHTML=secHead('Salonlar')+'<div class="empty">Salonlar yükleniyor…</div>';
+      return;
+    }
+    if(ilceListe.length){
+      VPICK.step='venue';VPICK.district=S.district;VPICK.city=S.city;
+    }
+  }
   var h='';
   /* Yakındaki mekanlar şeridi yalnızca ilk adımda: gezinmeye başlarken yol gösterir. */
   if(VPICK.step==='city')h+=nearbyVenuesHTML();
-  h+=secHead(VPICK.step==='city'?'Salonlar':(VPICK.step==='district'?VPICK.city+' · ilçeler':VPICK.district))+
+  var baslik;
+  if(VPICK.step==='city')baslik='Salonlar';
+  else if(VPICK.step==='district')baslik=(VPICK.city||'Tüm Türkiye')+' · ilçeler';
+  else if(VPICK.district===TUM_ILCELER)baslik=(VPICK.city||'Tüm Türkiye')+' · tüm salonlar';
+  else baslik=(VPICK.city?VPICK.city+' · ':'')+VPICK.district;
+  h+=secHead(baslik)+
     vpickHTML();
   $('#vlists').innerHTML=h;
   bindVpick();
@@ -2275,7 +2419,9 @@ function vpickGo(step,city,district){
   if(city!=null)VPICK.city=city;
   if(district!=null)VPICK.district=district;
   VPICK.q='';
-  if(step==='district'&&VPICK.city&&!VENUE_DATA[VPICK.city]&&VPICK.city!==S.city){
+  /* Dizin yüklüyse ilçe adımı ağ beklemez: 92 KB'lık dosya salon sayılarını
+     zaten taşır. Yalnızca dizin yokken tam il verisi indirilir. */
+  if(step==='district'&&VPICK.city&&!SALON_DIZINI&&!VENUE_DATA[VPICK.city]&&VPICK.city!==S.city){
     VPICK.loading=true;
     renderVenues();
     ensureCityVenues(VPICK.city,function(){
@@ -2289,13 +2435,31 @@ function vpickGo(step,city,district){
   var sc=$('#vscroll');if(sc)sc.scrollTop=0;
 }
 function vpickBack(){
-  if(VPICK.step==='venue')vpickGo('district');
+  /* Kullanıcı bilerek geri gitti: otomatik atlama kapanmalı, yoksa seçili
+     il/ilçe yüzünden aynı adıma geri zıplatılır ve Geri hiç çalışmaz. */
+  VPICK.autoOff=true;
+  if(VPICK.step==='venue')vpickGo('district',VPICK.city,S.district);
   else if(VPICK.step==='district')vpickGo('city','','');
 }
 /* Salona dokununca kendi ekranı açılır: gün gün program ve gerçek fiyatlar.
    Geri tuşu bu ekranı kapatır (bkz. katman yönetimi). */
 function openVenue(name){
-  var g=venueByName(name);if(!g)return;
+  var g=venueByName(name);
+  /* Salon başka ilde olabilir ("Tüm Türkiye" listesi): o ilin verisi yoksa
+     indirilir, sonra salon açılır. Aksi hâlde dokunma sessizce boşa gider. */
+  if(!g){
+    var kayit=SALON_DIZINI&&SALON_DIZINI.filter(function(v){return v.v===name})[0];
+    if(kayit&&kayit.c&&kayit.c!==S.city){
+      toast(kayit.c+' salonları yükleniyor…');
+      ensureCityVenues(kayit.c,function(){
+        var g2=venueByName(name);
+        if(g2)openVenue(name);
+        else toast('Salon bilgisi yüklenemedi. Bağlantını kontrol et.');
+      });
+      return;
+    }
+  }
+  if(!g)return;
   /* Adres, salonun etkinliklerinden alınır (en yakın tarihli kayıt önce).
      Adres yalnızca bir kayıtta dolu olabileceği için ilk dolu olan seçilir. */
   var addrItem=g.items.filter(function(e){return e.address})[0]||{};
@@ -2341,7 +2505,7 @@ var S={
 };
 /* Sürüm etiketi: ekrandaki uygulamanın hangi derleme olduğunu doğrulamak için.
    Ayarlar > Hesap sayfasının altında küçük yazı olarak görünür. */
-var APP_VERSION='1.56';
+var APP_VERSION='1.61';
 /* Videolar bölümü geçici olarak kapalı. Yeniden açmak için true yap. */
 var VIDEO_ON=false;
 /* Güncelleme denetimi: version.json ve indir/Genc.apk geliştirme sunucusunda
@@ -2457,8 +2621,16 @@ function loadPhoto(){
   try{return localStorage.getItem(PHOTO_KEY)||''}catch(e){return ''}
 }
 function persist(){
-  try{localStorage.setItem(STORE,JSON.stringify({name:S.name,email:S.email,phone:S.phone,guest:S.guest,likes:S.likes,loc:S.loc.d,locLat:S.loc.lat,locLng:S.loc.lng,locGeo:!!S.loc.geo,locOn:S.locOn,city:S.city,district:S.district,cards:S.cards,tickets:S.tickets,saved:S.saved,loggedIn:S.loggedIn,recent:S.recent,version:S.version,tab:S.tab,scrolls:S.scrolls,acctId:S.acctId,provider:S.provider,notify:S.notify}))}
-  catch(e){return false}
+  var govde=function(){return {name:S.name,email:S.email,phone:S.phone,guest:S.guest,likes:S.likes,loc:S.loc.d,locLat:S.loc.lat,locLng:S.loc.lng,locGeo:!!S.loc.geo,locOn:S.locOn,city:S.city,district:S.district,cards:S.cards,tickets:S.tickets,saved:S.saved,loggedIn:S.loggedIn,recent:S.recent,version:S.version,tab:S.tab,scrolls:S.scrolls,acctId:S.acctId,provider:S.provider,notify:S.notify}};
+  try{localStorage.setItem(STORE,JSON.stringify(govde()))}
+  catch(e){
+    /* Döngüsel referans kalırsa tüm kayıt (biletler dahil) kaybolmasın:
+       bilinen gezinme alanlarını atıp bir kez daha dene. */
+    try{
+      S.tickets.forEach(function(t){if(t&&t.e&&t.e.group)delete t.e.group});
+      localStorage.setItem(STORE,JSON.stringify(govde()));
+    }catch(e2){return false}
+  }
   return true;
 }
 function restore(){
@@ -2761,6 +2933,14 @@ function geoAsk(cb){
     persist();paintObLoc();rebuildCity();renderBrowse();
     if(S.tab==='profil')renderProfile();
     if(!$('#main').hidden&&S.tab==='videolar')renderFeed();
+    /* Konum sayfası açıksa eski ili göstermeye devam etmesin: yeni il
+       yazılsın, ilçe adımı varsa tazelensin. */
+    var sh=$('#sheet');
+    if(sh&&sh.hidden===false&&sh.dataset.loc==='1'){
+      $('#sh-body').innerHTML=locSheetHTML();
+      bindLocSheet($('#sh-body'));
+    }
+    if(S.tab==='salonlar')renderVenues();
     bitir(true,nc?('Konumun kullanılıyor · '+nc):'Konumun kullanılıyor.');
   },function(err){
     clearTimeout(zamanAsimi);
@@ -3315,6 +3495,12 @@ function setTab(t,fromHistory){
   if(t==='biletler')t='profil';
   /* Videolar geçici olarak kapalı; hedef gelirse ana sayfaya düş. */
   if(t==='videolar'&&!VIDEO_ON)t='home';
+  /* Salonlar sekmesine her girişte seçili ilden başla: kullanıcı başka il
+     gezerken sekmeyi kapatıp dönerse kendi ilini yeniden seçmek zorunda
+     kalmamalı. */
+  if(t==='salonlar'&&S.tab!=='salonlar'){
+    VPICK={step:'city',city:'',district:'',loading:false};
+  }
   S.tab=t;
   ['home','kesfet','salonlar','videolar','profil'].forEach(function(x){$('#tab-'+x).hidden=(x!==t)});
   $$('#nav button').forEach(function(b){
@@ -4323,6 +4509,18 @@ $('#web-body').addEventListener('click',function(ev){
   if(o){W.opt=+o.getAttribute('data-wopt');updWeb();return}
   var q=ev.target.closest('[data-qty]');
   if(q){W.qty=Math.max(1,Math.min(10,W.qty+(+q.getAttribute('data-qty'))));updWeb();return}
+  var ra=ev.target.closest('[data-act="remindask"]');
+  if(ra){
+    /* Bilet alındıktan sonraki teklif: izin istenir, biletin hatırlatıcısı kurulur. */
+    enableNotify(function(ok){
+      if(!ok)return;
+      var son=S.tickets[S.tickets.length-1];
+      if(son){son.remind=true;son.lead=S.notify.lead||60;son.notified=0;scheduleNativeNotify(son);persist()}
+      if(ra.parentNode)ra.parentNode.remove();
+      toast('Etkinlikten '+(S.notify.lead||60)+' dk önce haber vereceğiz.');
+    });
+    return;
+  }
   var a=ev.target.closest('[data-act]');
   if(a&&a.getAttribute('data-act')==='pay'){
     if(!isRegistered()){closeWeb();accountPrompt();return}
@@ -4345,6 +4543,19 @@ $('#web-body').addEventListener('click',function(ev){
       '</div>'+
       '<button class="btn" type="button" data-act="gotickets">Biletlerime git</button>'+
       '<button class="btn ghost" type="button" data-act="back" style="margin-top:10px">Kapat</button></div>';
+    /* Bilet alındı: hatırlatıcı henüz açık değilse tam burada teklif edilir.
+       Ayarlarda sormak yerine işin bittiği anda sormak doğru yer. */
+    if(!S.notify.on){
+      var tkl=$('#web-body').querySelector('.wdone');
+      if(tkl){
+        var kut=document.createElement('div');
+        kut.className='remindoff';
+        kut.innerHTML='<p class="gsay">Bilet aldığın etkinlik yaklaşınca haber verelim. Böylece hiçbir gösteriyi kaçırmazsın.</p>'+
+          '<button class="btn" type="button" data-act="remindask">Etkinlikten önce hatırlat</button>';
+        var kapatBtn=tkl.querySelector('[data-act="back"]');
+        tkl.insertBefore(kut,kapatBtn);
+      }
+    }
     return;
   }
   if(a&&a.getAttribute('data-act')==='gotickets'){closeWeb();setTab('biletler');return}
@@ -4629,9 +4840,8 @@ function savedEvents(){return (S.saved||[]).map(function(id){return ALL[id]}).fi
 /* Her uygulamada bulunan temel ayar ekranı: bildirim, konum, veri tazeleme,
    uygulama kurulumu ve sürüm bilgisi tek yerde toplanır. */
 function settingsSheet(){
-  var h='<div class="shsec"><h4 class="disp">Bildirimler</h4></div>';
-  h+='<button class="att" type="button" data-act="notify"><span><strong>Etkinlik hatırlatıcıları</strong><span>'+ic('bell')+' '+(S.notify.on?'Açık · '+S.notify.lead+' dk önce':'Kapalı')+'</span></span><span class="done">'+ic('chev-r')+'</span></button>';
-  h+='<div class="shsec"><h4 class="disp">Konum</h4></div>';
+  /* Hatırlatıcı ayarı burada durmaz: bilet alınınca kendiliğinden sorulur. */
+  var h='<div class="shsec"><h4 class="disp">Konum</h4></div>';
   h+='<button class="att" type="button" data-act="geoloc"><span><strong>Konumumu kullan</strong><span>'+ic('pin')+' '+esc(locCityLabel())+'</span></span><span class="done">'+ic('chev-r')+'</span></button>';
   h+='<div class="shsec"><h4 class="disp">Veri</h4></div>';
   h+='<button class="att" type="button" data-act="refreshdata"><span><strong>Etkinlikleri şimdi yenile</strong><span>'+esc(dataFreshLabel())+'</span></span><span class="done">'+ic('chev-r')+'</span></button>';
@@ -4660,7 +4870,6 @@ function helpSheet(){
   h+='<div class="faq">'+ss.map(function(x){
     return '<details><summary>'+esc(x[0])+'</summary><p>'+esc(x[1])+'</p></details>';
   }).join('')+'</div>';
-  h+='<button class="btn" type="button" data-act="shareapp">'+ic('share')+' Uygulamayı paylaş</button>';
   h+='<p class="ver">Sorun mu var? Uygulamayı kapatıp yeniden açmak çoğu sorunu çözer.</p>';
   openSheet('Yardım',h);
 }
@@ -4875,7 +5084,10 @@ document.addEventListener('click',function(ev){
   if(vopen){openVenue(vopen.getAttribute('data-vopen'));return}
   var vcity=t.closest('[data-vpick-city]');
   if(vcity){
-    vpickGo('district',vcity.getAttribute('data-vpick-city'),'');return
+    var secilen=vcity.getAttribute('data-vpick-city');
+    /* "Tüm Türkiye": il süzgeci olmadan bütün illerin salonları. */
+    if(secilen===TUM_TURKIYE){vpickGo('district','','');return}
+    vpickGo('district',secilen,'');return
   }
   var vdist=t.closest('[data-vpick-dist]');
   if(vdist){vpickGo('venue',null,vdist.getAttribute('data-vpick-dist'));return}

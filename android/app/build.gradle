@@ -10,8 +10,8 @@ android {
         applicationId "com.genc.app"
         minSdk 23
         targetSdk 34
-        versionCode 15600
-        versionName "1.56"
+        versionCode 16100
+        versionName "1.61"
     }
 
     signingConfigs {

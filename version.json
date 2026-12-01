@@ -1,6 +1,6 @@
 {
-  "version": "1.56",
-  "versionCode": 15600,
-  "notes": "Kısayollar yenilendi: artık 13 kısayol var (Paylaş ve Yardım eklendi) ve Android ile web aynı sırayı gösteriyor. Kısayol ikonları çevrimdışı da yükleniyor.",
+  "version": "1.61",
+  "versionCode": 16100,
+  "notes": "Bilet hatırlatıcısı artık bilet alınca soruluyor; Ayarlar'daki bildirim satırı kaldırıldı. Yardım ekranındaki Paylaş düğmesi kaldırıldı. Biletler yenilemede kaybolmuyor. Salonlar'da ilçe seçiliyse doğrudan salonlar açılıyor.",
   "apk": "https://github.com/naberlo627-cyber/genc/releases/latest/download/Genc.apk"
 }
