@@ -2507,7 +2507,7 @@ var S={
 };
 /* Sürüm etiketi: ekrandaki uygulamanın hangi derleme olduğunu doğrulamak için.
    Ayarlar > Hesap sayfasının altında küçük yazı olarak görünür. */
-var APP_VERSION='1.62';
+var APP_VERSION='1.63';
 /* Videolar bölümü geçici olarak kapalı. Yeniden açmak için true yap. */
 var VIDEO_ON=false;
 /* Güncelleme denetimi: version.json ve indir/Genc.apk geliştirme sunucusunda
@@ -4852,7 +4852,6 @@ function settingsSheet(){
   if(deferredPrompt||!window.GENC_APP){
     h+='<button class="att" type="button" data-act="install"><span><strong>Ana ekrana ekle</strong><span>'+ic('install')+' Tek dokunuşla açılsın</span></span><span class="done">'+ic('chev-r')+'</span></button>';
   }
-  h+='<button class="att" type="button" data-act="shareapp"><span><strong>Genç’i paylaş</strong><span>'+ic('share')+' Arkadaşların da görsün</span></span><span class="done">'+ic('chev-r')+'</span></button>';
   h+='<button class="att" type="button" data-act="help"><span><strong>Yardım</strong><span>'+ic('compass')+' Nasıl kullanılır?</span></span><span class="done">'+ic('chev-r')+'</span></button>';
   h+='<p class="ver">Genç sürüm '+APP_VERSION+' · '+esc(locCityLabel())+'</p>';
   openSheet('Ayarlar',h);

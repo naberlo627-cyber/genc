@@ -1,5 +1,5 @@
 /* Genç - çevrimdışı desteği ve hızlı açılış için servis çalışanı. */
-var CACHE = "genc-v75";
+var CACHE = "genc-v76";
 var ASSETS = [
   "./",
   "./Genc.html",

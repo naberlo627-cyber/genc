@@ -1,6 +1,6 @@
 {
-  "version": "1.62",
-  "versionCode": 16200,
-  "notes": "Bildirimler ekranındaki tanıtım metni kaldırıldı; hatırlatıcı artık bilet alınınca teklif ediliyor. Profil'deki Paylaş kutusu kaldırıldı. Fiyat bilgisi olmayan etkinliklerde 'Bilet al' artık açılıyor.",
+  "version": "1.63",
+  "versionCode": 16300,
+  "notes": "Ayarlar ve Bildirimler sadeleşti: tanıtım metni ve paylaş satırı kaldırıldı. Hatırlatıcı artık bilet alınınca teklif ediliyor. Fiyatı olmayan etkinliklerde Bilet al düzeltildi.",
   "apk": "https://github.com/naberlo627-cyber/genc/releases/latest/download/Genc.apk"
 }
