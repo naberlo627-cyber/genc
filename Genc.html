@@ -497,6 +497,8 @@ svg.ic.f{fill:currentColor}
 /* ---------- biletlerim ---------- */
 .actgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 20px 4px}
 .actgrid button{display:flex;align-items:center;gap:10px;padding:15px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px;text-align:left}
+/* Tek sayıda kutu kalırsa son kutu iki sütuna yayılır; sağda boşluk kalmaz. */
+.actgrid button:last-child:nth-child(odd){grid-column:1/-1}
 .actgrid svg{width:20px;height:20px;color:var(--brand);flex:none}
 .installrow{display:flex;align-items:center;gap:12px;margin:8px 20px;padding:14px;border-radius:16px;background:var(--grad);color:#fff}
 .installrow>svg{width:24px;height:24px;flex:none}
@@ -2505,7 +2507,7 @@ var S={
 };
 /* Sürüm etiketi: ekrandaki uygulamanın hangi derleme olduğunu doğrulamak için.
    Ayarlar > Hesap sayfasının altında küçük yazı olarak görünür. */
-var APP_VERSION='1.61';
+var APP_VERSION='1.62';
 /* Videolar bölümü geçici olarak kapalı. Yeniden açmak için true yap. */
 var VIDEO_ON=false;
 /* Güncelleme denetimi: version.json ve indir/Genc.apk geliştirme sunucusunda
@@ -2743,7 +2745,8 @@ function fallbackCopy(text){
   }catch(e){return false}
 }
 function addTicket(e,opt,qty){
-  var t={id:'t'+Date.now()+Math.floor(Math.random()*999),code:newCode(),e:e,opt:e.prices[opt][0],qty:qty,seat0:Math.floor(Math.random()*4),at:new Date().toISOString()};
+  var fiyat=(e.prices&&e.prices[opt])||['Bilet',0];
+  var t={id:'t'+Date.now()+Math.floor(Math.random()*999),code:newCode(),e:e,opt:fiyat[0],qty:qty,seat0:Math.floor(Math.random()*4),at:new Date().toISOString()};
   armTicketNotify(t);
   S.tickets.push(t);persist();return t;
 }
@@ -2868,8 +2871,7 @@ function setNotifyLead(m){
 /* Bildirim ayarları: izin durumu, öncül süre ve bilet bazlı hatırlatıcılar. */
 function notifySettings(){
   var st=notifyGranted()?'açık':(notifyDenied()?'engelli':'kapalı');
-  var h='<p class="gsay">Bilet aldığın etkinlik yaklaşınca haber verelim. Böylece hiçbir gösteriyi kaçırmazsın.</p>';
-  h+='<div class="nrow"><span>'+ic('bell')+'<span class="nlabel"><strong>Bildirimler</strong><small>İzin durumu: '+st+'</small></span></span><button class="sw" type="button" role="switch" aria-checked="'+(S.notify.on?'true':'false')+'" aria-label="Bildirimleri aç" data-act="notifytoggle"></button></div>';
+  var h='<div class="nrow"><span>'+ic('bell')+'<span class="nlabel"><strong>Bildirimler</strong><small>İzin durumu: '+st+'</small></span></span><button class="sw" type="button" role="switch" aria-checked="'+(S.notify.on?'true':'false')+'" aria-label="Bildirimleri aç" data-act="notifytoggle"></button></div>';
   if(notifyDenied())h+='<p class="nhelp">Tarayıcı bildirim izni engellenmiş. Adres çubuğundaki kilit simgesinden izni açabilirsin.</p>';
   h+='<div class="shsec"><h4 class="disp">Ne zaman hatırlatalım?</h4></div>';
   h+='<div class="leadrow">'+NOTIFY_LEADS.map(function(m){
@@ -4485,12 +4487,12 @@ function openWeb(e){
    '<div class="poster-tag"><span>'+esc(e.type)+'</span></div></div>'+
    '<h2 class="wtitle disp">'+esc(e.title)+'</h2><p class="wsub">'+esc(e.when)+' · '+esc(e.venue)+'</p>'+
    '<div class="dsec">Bilet t\u00FCr\u00FC</div>'+
-   '<div role="radiogroup" aria-label="Bilet türü">'+e.prices.map(function(p,i){
+   '<div role="radiogroup" aria-label="Bilet türü">'+(e.prices||[]).map(function(p,i){
      return '<button class="opt-row" type="button" role="radio" data-wopt="'+i+'" aria-pressed="'+(i===0)+'" aria-checked="'+(i===0)+'"><span class="t"><b>'+esc(p[0])+'</b></span><span class="amt">'+esc(fmt(p[1]))+'</span><span class="tick">'+ic('check')+'</span></button>';
    }).join('')+'</div>'+
    '<div class="wrow"><span>Adet</span><div class="qty"><button type="button" data-qty="-1" aria-label="Azalt">−</button><output id="wq" aria-live="polite">1</output><button type="button" data-qty="1" aria-label="Artır">+</button></div></div>'+
    '<div class="wrow wtot"><span>Toplam</span><b id="wt"></b></div>'+
-   '<button class="btn" type="button" data-act="pay">'+(isRegistered()?(e.prices[0][1]===0&&e.prices.length===1?'Satıcıda devam et':'Satıcıda ödemeye geç'):'Devam etmek için hesap oluştur')+'</button>'+
+   '<button class="btn" type="button" data-act="pay">'+(isRegistered()?((e.prices&&e.prices.length===1&&e.prices[0][1]===0)?'Satıcıda devam et':'Satıcıda ödemeye geç'):'Devam etmek için hesap oluştur')+'</button>'+
    '<p class="wnote">'+ic('shield')+'<span>'+(isRegistered()?'Bu sayfa uygulamanın içinde açılır. Satın alma, satıcının güvenli sayfasında tamamlanır.':'Bilet almak için kısa bir kayıt gerekiyor; böylece biletin güvenle saklanır.')+'</span></p>';
   updWeb();$('#web').hidden=false;
   if(!histStack.length||histStack[histStack.length-1].t!=='web')layerPush({t:'web'});
@@ -4498,7 +4500,8 @@ function openWeb(e){
 }
 function updWeb(){
   if(!W)return;
-  var p=W.e.prices[W.opt][1];$('#wq').textContent=W.qty;$('#wt').textContent=fmt(p*W.qty);
+  var sec=W.e.prices&&W.e.prices[W.opt];var p=sec?sec[1]:0;
+  $('#wq').textContent=W.qty;$('#wt').textContent=fmt(p*W.qty);
   $$('[data-wopt]').forEach(function(b){var on=(+b.getAttribute('data-wopt')===W.opt);b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});
 }
 function hideWeb(){$('#web').hidden=true;W=null}
@@ -4524,7 +4527,8 @@ $('#web-body').addEventListener('click',function(ev){
   var a=ev.target.closest('[data-act]');
   if(a&&a.getAttribute('data-act')==='pay'){
     if(!isRegistered()){closeWeb();accountPrompt();return}
-    var t=addTicket(W.e,W.opt,W.qty),amount=W.e.prices[W.opt][1]*W.qty;
+    var secili=W.e.prices&&W.e.prices[W.opt];
+    var t=addTicket(W.e,W.opt,W.qty),amount=(secili?secili[1]:0)*W.qty;
     W=null;
     $('#web-title').textContent='Biletin hazır';
     $('#web-body').innerHTML='<div class="wdone">'+
@@ -4627,7 +4631,7 @@ function goVideo(id){setTab('videolar');renderFeed(id)}
 /* ---------- biletlerim ---------- */
 function ticketHTML(t){
   var e=t.e,price=e.prices.filter(function(p){return p[0]===t.opt})[0];
-  var amount=price?price[1]:e.prices[0][1];
+  var amount=price?price[1]:(e.prices&&e.prices[0]?e.prices[0][1]:0);
   return '<article class="tkt" data-ticket="'+t.id+'">'+
    '<div class="top2"><span class="mini-art"><svg class="art" aria-hidden="true"><use href="#'+e.art+'"/></svg></span>'+
     '<span style="flex:1;min-width:0"><strong>'+esc(e.title)+'</strong>'+
@@ -4797,7 +4801,6 @@ function renderProfile(){
     '<button type="button" data-act="notify">'+ic('bell')+'Bildirimler</button>'+
     (VIDEO_ON?'<button type="button" data-tab="videolar">'+ic('play')+'Kısa videolar</button>':'')+
     '<button type="button" data-act="addcard">'+ic('shield')+'Kart ekle</button>'+
-    '<button type="button" data-act="shareapp">'+ic('share')+'Paylaş</button>'+
     '<button type="button" data-act="settings">'+ic('shield')+'Ayarlar</button>'+
     '<button type="button" data-act="help">'+ic('compass')+'Yardım</button>'+
   '</div>';
@@ -4863,7 +4866,7 @@ function helpSheet(){
     ['Fiyatlar nereden geliyor?','Aynı etkinlik birden çok bilet sitesinde satılabiliyor. Genç hepsini karşılaştırır ve en ucuzunu gösterir. Detay sayfasında kaynak kaynak fiyatları görürsün.'],
     ['Aynı etkinlik iki kez çıkar mı?','Hayır. Aynı etkinliğin farklı sitelerdeki sayfaları tek kayıtta birleştirilir; tekrar eden kayıt yayına alınmaz.'],
     ['Biletimi kaybettim, ne yapmalıyım?','Profil > Biletlerim bölümünden bilet kodunu bulabilir ya da “Bilet kodu sorgula” ile arayabilirsin.'],
-    ['Hatırlatıcı nasıl kurulur?','Etkinlik sayfasında “Takvime ekle”ye dokun. Ayrıca Ayarlar > Bildirimler’den etkinlik hatırlatıcılarını açabilirsin.'],
+    ['Hatırlatıcı nasıl kurulur?','Bilet aldıktan sonra çıkan “Etkinlikten önce hatırlat” düğmesine dokun. Sonradan değiştirmek için Profil > Bildirimler’i kullanabilirsin.'],
     ['Konumumu değiştirebilir miyim?','Ana sayfadaki konum çubuğuna dokunup il ve ilçe seçebilirsin. Konumu açarsan yakınındaki etkinlikler öne çıkar.']
   ];
   var h='<p class="gsay">Genç; konser, sinema, tiyatro ve etkinlik biletlerini tek yerde toplar.</p>';

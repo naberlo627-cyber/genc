@@ -1,6 +1,6 @@
 {
-  "version": "1.61",
-  "versionCode": 16100,
-  "notes": "Bilet hatırlatıcısı artık bilet alınca soruluyor; Ayarlar'daki bildirim satırı kaldırıldı. Yardım ekranındaki Paylaş düğmesi kaldırıldı. Biletler yenilemede kaybolmuyor. Salonlar'da ilçe seçiliyse doğrudan salonlar açılıyor.",
+  "version": "1.62",
+  "versionCode": 16200,
+  "notes": "Bildirimler ekranındaki tanıtım metni kaldırıldı; hatırlatıcı artık bilet alınınca teklif ediliyor. Profil'deki Paylaş kutusu kaldırıldı. Fiyat bilgisi olmayan etkinliklerde 'Bilet al' artık açılıyor.",
   "apk": "https://github.com/naberlo627-cyber/genc/releases/latest/download/Genc.apk"
 }
