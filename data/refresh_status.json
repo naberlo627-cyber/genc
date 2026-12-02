@@ -1,8 +1,8 @@
 {
  "last_run": {
-  "started": 1796146610.380889,
+  "started": 1796212571.2945552,
   "ok": true,
-  "events": 10212,
+  "events": 10383,
   "cities": [
    "Adana",
    "Adıyaman",
@@ -82,9 +82,9 @@
    "Şanlıurfa",
    "Şırnak"
   ],
-  "duration": 764.8
+  "duration": 896.6
  },
- "updated_at": "2026-12-01T17:49:35+0000",
- "last_success": "2026-12-01T17:49:35+0000",
- "last_success_events": 10212
+ "updated_at": "2026-12-02T12:11:07+0000",
+ "last_success": "2026-12-02T12:11:07+0000",
+ "last_success_events": 10383
 }
