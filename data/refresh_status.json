@@ -1,8 +1,8 @@
 {
  "last_run": {
-  "started": 1796731084.487683,
+  "started": 1796775265.5942347,
   "ok": true,
-  "events": 9957,
+  "events": 9899,
   "cities": [
    "Adana",
    "Adıyaman",
@@ -70,7 +70,6 @@
    "Trabzon",
    "Uşak",
    "Van",
-   "West Greece",
    "Yalova",
    "Yozgat",
    "Zonguldak",
@@ -82,9 +81,9 @@
    "Şanlıurfa",
    "Şırnak"
   ],
-  "duration": 790.6
+  "duration": 726.3
  },
- "updated_at": "2026-12-08T12:11:15+0000",
- "last_success": "2026-12-08T12:11:15+0000",
- "last_success_events": 9957
+ "updated_at": "2026-12-09T00:26:31+0000",
+ "last_success": "2026-12-09T00:26:31+0000",
+ "last_success_events": 9899
 }
