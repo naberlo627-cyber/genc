@@ -1,39 +1,39 @@
 {
- "denetlendi": "2026-12-14T04:42:51+0000",
+ "denetlendi": "2026-12-14T16:08:04+0000",
  "kaynaklar": {
   "Biletinial": {
    "erisim": {
     "ok": true,
     "kod": 200,
-    "ms": 1480,
+    "ms": 939,
     "boyut": 200000
    },
-   "sayi": 4173,
-   "onceki_sayi": 4272,
-   "il_sayisi": 72,
+   "sayi": 4429,
+   "onceki_sayi": 4173,
+   "il_sayisi": 71,
    "sorun": []
   },
   "Passo": {
    "erisim": {
     "ok": true,
     "kod": 200,
-    "ms": 367,
+    "ms": 139,
     "boyut": 63816
    },
-   "sayi": 764,
-   "onceki_sayi": 779,
-   "il_sayisi": 35,
+   "sayi": 763,
+   "onceki_sayi": 764,
+   "il_sayisi": 36,
    "sorun": []
   },
   "Biletino": {
    "erisim": {
     "ok": true,
     "kod": 200,
-    "ms": 497,
+    "ms": 532,
     "boyut": 200000
    },
-   "sayi": 3730,
-   "onceki_sayi": 3735,
+   "sayi": 3731,
+   "onceki_sayi": 3730,
    "il_sayisi": 68,
    "sorun": []
   },
@@ -41,11 +41,11 @@
    "erisim": {
     "ok": true,
     "kod": 200,
-    "ms": 490,
+    "ms": 557,
     "boyut": 200000
    },
-   "sayi": 788,
-   "onceki_sayi": 821,
+   "sayi": 813,
+   "onceki_sayi": 788,
    "il_sayisi": 31,
    "sorun": []
   }
