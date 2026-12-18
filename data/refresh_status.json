@@ -1,8 +1,8 @@
 {
  "last_run": {
-  "started": 1797576721.4963195,
+  "started": 1797617749.3654315,
   "ok": true,
-  "events": 9284,
+  "events": 9564,
   "cities": [
    "Adana",
    "Adıyaman",
@@ -11,6 +11,7 @@
    "Amasya",
    "Ankara",
    "Antalya",
+   "Ardahan",
    "Artvin",
    "Aydın",
    "Ağrı",
@@ -56,6 +57,7 @@
    "Mardin",
    "Mersin",
    "Muğla",
+   "Muş",
    "Nevşehir",
    "Niğde",
    "Ordu",
@@ -82,9 +84,9 @@
    "Şanlıurfa",
    "Şırnak"
   ],
-  "duration": 812.6
+  "duration": 664.1
  },
- "updated_at": "2026-12-18T07:05:34+0000",
- "last_success": "2026-12-18T07:05:34+0000",
- "last_success_events": 9284
+ "updated_at": "2026-12-18T18:26:53+0000",
+ "last_success": "2026-12-18T18:26:53+0000",
+ "last_success_events": 9564
 }
