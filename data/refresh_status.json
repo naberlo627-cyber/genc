@@ -1,8 +1,8 @@
 {
  "last_run": {
-  "started": 1798010896.7539852,
+  "started": 1798054784.4131992,
   "ok": true,
-  "events": 9377,
+  "events": 9570,
   "cities": [
    "Adana",
    "Adıyaman",
@@ -18,7 +18,6 @@
    "Balıkesir",
    "Bartın",
    "Batman",
-   "Bayburt",
    "Bilecik",
    "Bolu",
    "Burdur",
@@ -84,9 +83,9 @@
    "Şanlıurfa",
    "Şırnak"
   ],
-  "duration": 776.3
+  "duration": 593.6
  },
- "updated_at": "2026-12-23T07:41:13+0000",
- "last_success": "2026-12-23T07:41:13+0000",
- "last_success_events": 9377
+ "updated_at": "2026-12-23T19:49:38+0000",
+ "last_success": "2026-12-23T19:49:38+0000",
+ "last_success_events": 9570
 }
